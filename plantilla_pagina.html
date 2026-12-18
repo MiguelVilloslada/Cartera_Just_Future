@@ -1,0 +1,683 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.jf{display:flex;flex-direction:column;gap:var(--cds-gap-xl);font-family:var(--font-anthropic-sans);color:var(--color-fg)}
+.jf h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0}
+.jf h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 var(--cds-gap-xs)}
+.jf .lead{margin:var(--cds-gap-sm) 0 0;color:var(--color-fg-muted);max-width:70ch;line-height:1.5}
+.jf .lead b{color:var(--color-fg);font-weight:var(--cds-font-weight-medium)}
+.jf .sub{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:0 0 var(--cds-gap-md)}
+.jf .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--cds-gap-md)}
+.jf .card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);min-width:0}
+.jf .kpi .lbl{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.jf .kpi .val{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums;margin:var(--cds-gap-xs) 0;min-height:1.2em}
+.jf .kpi .cmp{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);font-variant-numeric:tabular-nums}
+.jf .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:var(--cds-gap-md)}
+.jf .chart{position:relative;min-height:320px;width:100%}
+.jf .chart svg{display:block;width:100%;overflow:visible}
+.jf .chart text,.jf .axis text{fill:var(--cds-text-secondary);font-size:var(--cds-font-size-caption);font-family:var(--font-anthropic-sans)}
+.jf .axis path,.jf .axis line{stroke:var(--cds-chart-axis)}
+.jf .gridl line{stroke:var(--cds-chart-grid)}
+.jf .gridl path{display:none}
+.jf .tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:var(--cds-pad-sm) var(--cds-pad-md);font-size:var(--cds-font-size-caption);line-height:1.45;max-width:260px;z-index:5;font-variant-numeric:tabular-nums}
+.jf .tip .t{font-weight:var(--cds-font-weight-medium);color:var(--color-fg)}
+.jf .tip .m{color:var(--cds-text-secondary)}
+.jf .legend{display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm) var(--cds-gap-md);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-top:var(--cds-gap-sm)}
+.jf .legend span{display:inline-flex;align-items:center;gap:6px}
+.jf .legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.jf .legend i.line{height:3px;border-radius:2px;width:16px}
+.jf .seg{display:inline-flex;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);overflow:hidden;margin-bottom:var(--cds-gap-sm)}
+.jf .seg button{font:inherit;font-size:var(--cds-font-size-caption);background:transparent;color:var(--color-fg-muted);border:0;padding:4px 10px;cursor:pointer}
+.jf .seg button[aria-pressed="true"]{background:var(--color-bg);color:var(--color-fg);font-weight:var(--cds-font-weight-medium)}
+.jf .seg button:focus-visible{outline:2px solid var(--color-fg);outline-offset:-2px}
+.jf .tw{overflow-x:auto}
+.jf table{border-collapse:collapse;width:100%;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.jf th,.jf td{padding:6px 8px;border-bottom:1px solid var(--color-border-line);text-align:right;white-space:nowrap}
+.jf th{color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium);vertical-align:bottom}
+.jf th:first-child,.jf td:first-child,.jf th:nth-child(2),.jf td:nth-child(2){text-align:left}
+.jf td.neg{color:var(--color-bad)}
+.jf tr.grp td{background:var(--color-bg);color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium);text-align:left}
+.jf details{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);line-height:1.55}
+.jf details summary{cursor:pointer;color:var(--color-fg)}
+.jf .fail{color:var(--color-bad);font-size:var(--cds-font-size-caption)}
+.jf .tabs{display:flex;gap:var(--cds-gap-xs);border-bottom:1px solid var(--color-border-line);flex-wrap:wrap}
+.jf .tabs button{font:inherit;background:transparent;border:0;border-bottom:2px solid transparent;padding:var(--cds-pad-sm) var(--cds-pad-md);color:var(--color-fg-muted);cursor:pointer;margin-bottom:-1px}
+.jf .tabs button[aria-selected="true"]{color:var(--color-fg);border-bottom-color:var(--color-fg);font-weight:var(--cds-font-weight-medium)}
+.jf .tabs button:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
+.jf .tabp{display:flex;flex-direction:column;gap:var(--cds-gap-xl)}
+.jf .tabp[hidden]{display:none}
+.jf .diag{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--cds-gap-sm)}
+.jf .diag .card{padding:var(--cds-pad-md)}
+.jf .diag .lbl{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.jf .diag .v{font-family:var(--font-anthropic-serif);font-size:var(--cds-font-size-heading);font-variant-numeric:tabular-nums;margin:2px 0}
+.jf .diag .ref{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.jf .diag .lect{font-size:var(--cds-font-size-caption);margin-top:4px}
+.jf table.rec td{white-space:normal;text-align:left;vertical-align:top;line-height:1.45}
+.jf table.rec th{text-align:left}
+.jf table.rec td:nth-child(1){white-space:nowrap}
+.jf .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:var(--cds-font-size-caption);font-weight:var(--cds-font-weight-medium);border:1px solid currentColor}
+.jf .p-Alta{color:var(--color-bad)}.jf .p-Media{color:var(--color-warn)}.jf .p-Baja{color:var(--color-ok)}
+.jf .s-Reducir{color:var(--color-bad)}.jf .s-Aumentar{color:var(--color-ok)}.jf .s-Mantener{color:var(--color-fg-muted)}
+.jf tr.sel td{background:var(--color-bg)}
+@media print{.jf .tabs{display:none}}
+</style>
+
+<div class="jf">
+  <header id="cabecera">
+    <h1>Cartera JUST FUTURE · rentabilidad y riesgo</h1>
+    <p class="lead" id="resumen">En los últimos 3 años la cartera ha rentado <b data-draw="t_rent" data-source="kpi" data-field="cartera" data-where="metrica=rent_hist">—</b> anual con una volatilidad de <b data-draw="t_vol" data-source="kpi" data-field="cartera" data-where="metrica=volatilidad">—</b>, frente a <b data-draw="t_mrent" data-source="kpi" data-field="msci_world" data-where="metrica=rent_hist">—</b> y <b data-draw="t_mvol" data-source="kpi" data-field="msci_world" data-where="metrica=volatilidad">—</b> del MSCI World. Con una beta de <b data-draw="t_beta" data-source="kpi" data-field="cartera" data-where="metrica=beta">—</b>, la rentabilidad esperada a futuro (CAPM) es de <b data-draw="t_esp" data-source="kpi" data-field="cartera" data-where="metrica=rent_esperada">—</b> anual, y el bloque de Tecnología concentra <b data-draw="t_tech" data-source="clusters" data-field="contrib_riesgo" data-where="cluster=Tecnología">—</b> del riesgo con <b data-draw="t_techw" data-source="clusters" data-field="peso" data-where="cluster=Tecnología">—</b> del peso.</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Secciones">
+    <button type="button" role="tab" data-tab="resumen" aria-selected="true">Resumen</button>
+    <button type="button" role="tab" data-tab="profundidad" aria-selected="false">Análisis en profundidad · mejoras</button>
+  </nav>
+
+  <section id="resumen" class="tabp" role="tabpanel">
+  <section id="kpis" class="kpis">
+    <div class="card kpi" id="kpi-rent" data-embeddable><div class="lbl">Rentabilidad histórica anual · 3 años</div><div class="val dash-skeleton" data-draw="k" data-m="rent_hist" data-f="pct" data-source="kpi" data-field="cartera" data-where="metrica=rent_hist"></div><div class="cmp">MSCI World <span data-draw="km" data-m="rent_hist" data-f="pct" data-source="kpi" data-field="msci_world" data-where="metrica=rent_hist">—</span></div></div>
+    <div class="card kpi" id="kpi-esp" data-embeddable><div class="lbl">Rentabilidad esperada anual (CAPM)</div><div class="val dash-skeleton" data-draw="k" data-m="rent_esperada" data-f="pct" data-source="kpi" data-field="cartera" data-where="metrica=rent_esperada"></div><div class="cmp">MSCI World <span data-draw="km" data-m="rent_esperada" data-f="pct" data-source="kpi" data-field="msci_world" data-where="metrica=rent_esperada">—</span></div></div>
+    <div class="card kpi" id="kpi-vol" data-embeddable><div class="lbl">Volatilidad anual</div><div class="val dash-skeleton" data-draw="k" data-m="volatilidad" data-f="pct" data-source="kpi" data-field="cartera" data-where="metrica=volatilidad"></div><div class="cmp">MSCI World <span data-draw="km" data-m="volatilidad" data-f="pct" data-source="kpi" data-field="msci_world" data-where="metrica=volatilidad">—</span></div></div>
+    <div class="card kpi" id="kpi-sharpe" data-embeddable><div class="lbl">Ratio de Sharpe</div><div class="val dash-skeleton" data-draw="k" data-m="sharpe" data-f="num" data-source="kpi" data-field="cartera" data-where="metrica=sharpe"></div><div class="cmp">MSCI World <span data-draw="km" data-m="sharpe" data-f="num" data-source="kpi" data-field="msci_world" data-where="metrica=sharpe">—</span></div></div>
+    <div class="card kpi" id="kpi-beta" data-embeddable><div class="lbl">Beta frente al MSCI World</div><div class="val dash-skeleton" data-draw="k" data-m="beta" data-f="num" data-source="kpi" data-field="cartera" data-where="metrica=beta"></div><div class="cmp">Sortino <span data-draw="k2" data-m="sortino" data-f="num" data-source="kpi" data-field="cartera" data-where="metrica=sortino">—</span></div></div>
+    <div class="card kpi" id="kpi-dd" data-embeddable><div class="lbl">Máxima caída (drawdown)</div><div class="val dash-skeleton" data-draw="k" data-m="max_drawdown" data-f="pct" data-source="kpi" data-field="cartera" data-where="metrica=max_drawdown"></div><div class="cmp">MSCI World <span data-draw="km" data-m="max_drawdown" data-f="pct" data-source="kpi" data-field="msci_world" data-where="metrica=max_drawdown">—</span></div></div>
+    <div class="card kpi" id="kpi-var" data-embeddable><div class="lbl">VaR 95 % semanal (histórico)</div><div class="val dash-skeleton" data-draw="k" data-m="var95_semanal" data-f="pct" data-source="kpi" data-field="cartera" data-where="metrica=var95_semanal"></div><div class="cmp">MSCI World <span data-draw="km" data-m="var95_semanal" data-f="pct" data-source="kpi" data-field="msci_world" data-where="metrica=var95_semanal">—</span></div></div>
+    <div class="card kpi" id="kpi-div" data-embeddable><div class="lbl">Beneficio de diversificación</div><div class="val dash-skeleton" data-draw="k" data-m="beneficio_diversificacion" data-f="pct" data-source="kpi" data-field="cartera" data-where="metrica=beneficio_diversificacion"></div><div class="cmp">Vol. media ponderada <span data-draw="k2" data-m="vol_media_ponderada" data-f="pct" data-source="kpi" data-field="cartera" data-where="metrica=vol_media_ponderada">—</span></div></div>
+  </section>
+
+  <section class="card" id="mapa-riesgo" data-embeddable data-source="activos kpi">
+    <h2>Mapa riesgo–rentabilidad por activo</h2>
+    <p class="sub">Cada burbuja es un activo; su tamaño es su peso en la cartera. Eje horizontal: volatilidad anual (3 años). Los rombos marcan la cartera y el MSCI World.</p>
+    <div class="seg" role="group" aria-label="Rentabilidad mostrada">
+      <button type="button" data-modo="rent_esperada" aria-pressed="true">Esperada (CAPM)</button>
+      <button type="button" data-modo="rent_hist" aria-pressed="false">Histórica 3 años</button>
+    </div>
+    <div class="chart" data-draw="scatter"></div>
+    <div class="legend" data-draw="leg_cluster"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card" id="evolucion" data-embeddable data-source="serie">
+      <h2>Evolución (base 100)</h2>
+      <p class="sub">Valor semanal en EUR de la cartera actual frente al MSCI World, con la caída desde máximos debajo.</p>
+      <div class="chart" data-draw="evol"></div>
+      <div class="legend"><span><i class="line" data-draw="sw1"></i>Cartera</span><span><i class="line" style="background:var(--cds-chart-muted)"></i>MSCI World</span></div>
+    </section>
+    <section class="card" id="volatilidad-movil" data-embeddable data-source="serie">
+      <h2>Volatilidad móvil a 26 semanas</h2>
+      <p class="sub">Riesgo anualizado reciente: cuándo ha estado la cartera más agitada que el mercado.</p>
+      <div class="chart" data-draw="rvol"></div>
+      <div class="legend"><span><i class="line" data-draw="sw2"></i>Cartera</span><span><i class="line" style="background:var(--cds-chart-muted)"></i>MSCI World</span></div>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section class="card" id="contribucion" data-embeddable data-source="activos">
+      <h2>Peso frente a contribución al riesgo</h2>
+      <p class="sub">Qué parte de la volatilidad total aporta cada activo. Si la barra de riesgo supera a la de peso, el activo añade más riesgo del que su tamaño sugiere.</p>
+      <div class="chart" data-draw="contrib"></div>
+      <div class="legend"><span><i data-draw="sw3"></i>Peso</span><span><i data-draw="sw4"></i>Contribución al riesgo</span></div>
+    </section>
+    <section class="card" id="bloques" data-embeddable data-source="clusters">
+      <h2>Por bloque temático</h2>
+      <p class="sub">Peso, contribución al riesgo y rentabilidad esperada ponderada de cada bloque.</p>
+      <div class="chart" data-draw="clus" style="min-height:260px"></div>
+      <div class="legend"><span><i data-draw="sw5"></i>Peso</span><span><i data-draw="sw6"></i>Contribución al riesgo</span></div>
+    </section>
+  </div>
+
+  <section class="card" id="correlaciones" data-embeddable data-source="correlaciones">
+    <h2>Correlaciones entre activos</h2>
+    <p class="sub">Correlación de los retornos semanales. Tonos intensos indican activos que se mueven juntos y diversifican poco entre sí.</p>
+    <div class="chart" data-draw="heat" style="min-height:420px"></div>
+  </section>
+
+  <section class="card" id="tabla-activos" data-embeddable>
+    <h2>Detalle por activo</h2>
+    <p class="sub">Métricas anualizadas en EUR sobre retornos semanales de los últimos 3 años (menos para activos lanzados después).</p>
+    <div class="tw">
+      <table data-source="activos" data-row-key="activo">
+        <thead><tr>
+          <th data-field="activo">Activo</th><th data-field="subcluster">Subtema</th><th data-field="peso">Peso</th><th data-field="rent_esperada">Rent. esperada</th><th data-field="rent_hist">Rent. hist. anual</th><th data-field="volatilidad">Volatilidad</th><th data-field="sharpe">Sharpe</th><th data-field="beta">Beta</th><th data-field="max_drawdown">Máx. caída</th><th data-field="var95_semanal">VaR 95 % sem.</th><th data-field="corr_cartera">Corr. cartera</th><th data-field="contrib_riesgo">Contrib. riesgo</th><th data-field="semanas">Semanas</th>
+        </tr></thead>
+        <tbody data-draw="tabla"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details id="metodologia">
+    <summary>Metodología y supuestos</summary>
+    <p>Pesos tomados de la columna «Asset Weight» de la hoja de cartera. Precios semanales ajustados de Yahoo Finance; los fondos sin cotización directa usan su clase de participación disponible (por ejemplo, la clase en USD de BlackRock Next Gen Technology y Polar Smart Energy) y todas las series se convierten a EUR. El futuro Micro Nasdaq-100 se modela con el futuro NQ y la NVIDIA con su acción en USD convertida a EUR.</p>
+    <p>Rentabilidad histórica: tasa anual compuesta de los últimos 3 años. Volatilidad: desviación típica semanal × √52. Rentabilidad esperada (CAPM): tipo libre de riesgo del 2,0 % + beta × prima de mercado del 5,5 %, con el MSCI World (ETF URTH en EUR) como mercado; son supuestos, no previsiones. Sharpe y Sortino usan el mismo 2,0 %. Contribución al riesgo: peso × covarianza con la cartera ÷ varianza de la cartera. Beneficio de diversificación: 1 − volatilidad de la cartera ÷ media ponderada de las volatilidades individuales.</p>
+    <p>La serie de la cartera incluye la cobertura de divisa con futuros EUR/USD (27,8 % nocional, según la hoja). Las semanas en que un activo aún no existía (VanEck Quantum desde mayo de 2025, Global X Defence Tech desde septiembre de 2024) reparten su peso entre el resto. Es una simulación de la cartera actual hacia atrás, no la rentabilidad real obtenida.</p>
+  </details>
+  </section>
+  <section id="profundidad" class="tabp" role="tabpanel" hidden>
+    <div id="prof-intro">
+      <h2>Análisis en profundidad: dónde puede mejorar la cartera</h2>
+      <p class="lead">Diagnóstico de concentración, solapamientos, eficiencia de cada posición, comportamiento en caídas y divisa, con carteras alternativas que mantienen el carácter temático (máximo 10 % por activo y cada bloque a ±10 p.p. de su peso actual). Para optimizar se usa como rentabilidad esperada una mezcla 50 % CAPM y 50 % histórica a 3 años.</p>
+    </div>
+
+    <section class="card" id="recomendaciones" data-embeddable>
+      <h2>Hallazgos y propuestas de mejora</h2>
+      <p class="sub">Ordenadas por prioridad. Las cifras se calculan con los datos de la cartera; son orientativas, no una recomendación personalizada de inversión.</p>
+      <div class="tw">
+        <table class="rec" data-source="recomendaciones" data-row-key="orden">
+          <thead><tr><th data-field="prioridad">Prioridad</th><th data-field="area">Área</th><th data-field="hallazgo">Hallazgo</th><th data-field="accion">Propuesta</th><th data-field="impacto">Impacto estimado</th></tr></thead>
+          <tbody data-draw="rec"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="diagnostico" data-embeddable>
+      <h2>Diagnóstico de la cartera</h2>
+      <p class="sub">Indicadores de diversificación, comportamiento frente al MSCI World y riesgo de cola (3 años, semanal, en EUR).</p>
+      <div class="diag" data-draw="diag" data-source="diagnostico"></div>
+    </section>
+
+    <div class="grid2">
+      <section class="card" id="eficiencia-marginal" data-embeddable data-source="eficiencia">
+        <h2>Eficiencia marginal por activo</h2>
+        <p class="sub">Rentabilidad esperada por unidad de riesgo que añade cada activo, respecto a la de la cartera (1 = igual que la cartera). Por debajo de 1 empeora el Sharpe; por encima lo mejora.</p>
+        <div class="chart" data-draw="efic"></div>
+        <div class="legend"><span><i class="sw-red"></i>Reducir</span><span><i class="sw-keep"></i>Mantener</span><span><i class="sw-add"></i>Aumentar</span></div>
+      </section>
+      <section class="card" id="frontera-eficiente" data-embeddable data-source="frontera escenarios">
+        <h2>Frontera eficiente y carteras alternativas</h2>
+        <p class="sub">La línea es la mejor rentabilidad esperada posible para cada nivel de riesgo dentro de los límites. Cuanto más lejos queda la cartera actual de la línea, más margen de mejora.</p>
+        <div class="chart" data-draw="front"></div>
+      </section>
+    </div>
+
+    <section class="card" id="carteras-alternativas" data-embeddable>
+      <h2>Comparativa de carteras alternativas</h2>
+      <p class="sub">Elige una alternativa para ver qué cambiaría en cada posición.</p>
+      <div class="tw">
+        <table data-source="escenarios" data-row-key="escenario">
+          <thead><tr><th data-field="nombre">Cartera</th><th data-field="rent_esperada">Rent. esperada</th><th data-field="volatilidad">Volatilidad</th><th data-field="sharpe">Sharpe</th><th data-field="rent_hist">Rent. hist. 3a</th><th data-field="max_drawdown">Máx. caída</th><th data-field="n_apuestas">Nº apuestas</th><th data-field="riesgo_tecnologia">Riesgo Tecnología</th><th data-field="rotacion">Rotación</th></tr></thead>
+          <tbody data-draw="esc"></tbody>
+        </table>
+      </div>
+      <div class="seg" role="group" aria-label="Cartera alternativa" style="margin-top:var(--cds-gap-md)">
+        <button type="button" data-esc="misma_rent_menos_riesgo" aria-pressed="true">Misma rentabilidad, menos riesgo</button>
+        <button type="button" data-esc="max_sharpe" aria-pressed="false">Máximo Sharpe</button>
+        <button type="button" data-esc="paridad_riesgo" aria-pressed="false">Paridad de riesgo</button>
+        <button type="button" data-esc="min_varianza" aria-pressed="false">Mínima varianza</button>
+      </div>
+      <div class="chart" data-draw="cambios" data-source="pesos_escenarios"></div>
+      <div class="legend"><span><i class="sw-keep"></i>Peso actual</span><span><i class="sw-add"></i>Sube</span><span><i class="sw-red"></i>Baja</span></div>
+    </section>
+
+    <div class="grid2">
+      <section class="card" id="estres" data-embeddable data-source="estres">
+        <h2>Pruebas de estrés</h2>
+        <p class="sub">Impacto estimado en la cartera actual y en el MSCI World. Hipotéticos: por sensibilidad (beta) histórica; históricos: lo ocurrido en la ventana.</p>
+        <div class="chart" data-draw="stress"></div>
+        <div class="legend"><span><i data-draw="sw7"></i>Cartera</span><span><i class="sw-keep"></i>MSCI World</span></div>
+      </section>
+      <section class="card" id="captura" data-embeddable data-source="eficiencia">
+        <h2>Comportamiento en subidas y bajadas</h2>
+        <p class="sub">Captura alcista y bajista de cada activo frente al MSCI World. Lo ideal está arriba a la izquierda: sube más y cae menos que el índice.</p>
+        <div class="chart" data-draw="capt"></div>
+      </section>
+    </div>
+
+    <section class="card" id="solapamientos" data-embeddable>
+      <h2>Solapamientos: pares de activos muy correlacionados</h2>
+      <p class="sub">Correlación semanal igual o superior a 0,85. Son candidatos a consolidarse en una sola posición.</p>
+      <div class="tw">
+        <table data-source="pares" data-row-key="activo_a,activo_b">
+          <thead><tr><th data-field="activo_a">Activo A</th><th data-field="activo_b">Activo B</th><th data-field="correlacion">Correlación</th><th data-field="peso_conjunto">Peso conjunto</th><th data-field="bloque_a">Bloque A</th><th data-field="bloque_b">Bloque B</th></tr></thead>
+          <tbody data-draw="pares"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="tabla-eficiencia" data-embeddable>
+      <h2>Señal por activo</h2>
+      <p class="sub">Reducir: rinde menos por unidad de riesgo que la cartera y consume más riesgo del que pesa. Aumentar: mejora el Sharpe en el margen sin concentrar riesgo.</p>
+      <div class="tw">
+        <table data-source="eficiencia" data-row-key="activo">
+          <thead><tr><th data-field="activo">Activo</th><th data-field="senal">Señal</th><th data-field="peso">Peso</th><th data-field="riesgo_peso">Riesgo / peso</th><th data-field="alfa">Alfa anual</th><th data-field="eficiencia_marginal">Eficiencia marginal</th><th data-field="captura_alcista">Captura alcista</th><th data-field="captura_bajista">Captura bajista</th><th data-field="peso_misma_rent">Peso propuesto*</th></tr></thead>
+          <tbody data-draw="efit"></tbody>
+        </table>
+      </div>
+      <p class="sub" style="margin-top:var(--cds-gap-sm)">* Peso en la alternativa «misma rentabilidad, menos riesgo».</p>
+    </section>
+
+    <details id="metodologia-mejoras">
+      <summary>Cómo se ha hecho el análisis en profundidad</summary>
+      <p>Eficiencia marginal: (rentabilidad esperada del activo − rf) ÷ beta del activo frente a la cartera, dividido entre (rentabilidad esperada de la cartera − rf). Rentabilidad esperada = 50 % CAPM (rf 2,0 % + beta × 5,5 %) + 50 % histórica a 3 años. Alfa de Jensen: rentabilidad histórica menos la explicada por la beta frente al MSCI World.</p>
+      <p>Carteras alternativas optimizadas con la matriz de covarianzas de 3 años: solo posiciones largas, máximo 10 % por activo, cada bloque a ±10 p.p. de su peso actual y el mismo peso invertido total. «Misma rentabilidad, menos riesgo» minimiza la volatilidad sin bajar la rentabilidad esperada actual. Paridad de riesgo iguala la contribución al riesgo de los activos. Rotación: la mitad de la suma de los cambios de peso.</p>
+      <p>Número efectivo de apuestas: 1 ÷ suma de las contribuciones al riesgo al cuadrado. Ratio de diversificación: media ponderada de las volatilidades ÷ volatilidad de la cartera. Capturas: rentabilidad media en semanas de subida o bajada del índice ÷ la del índice. Estrés hipotético: variación del factor × beta histórica de la cartera frente a ese factor.</p>
+      <p>Limitaciones: tres años de datos dominados por un ciclo alcista tecnológico; las optimizaciones son sensibles a las rentabilidades esperadas y no incluyen costes, impuestos ni liquidez. Úsalas como punto de partida para el análisis, no como órdenes.</p>
+    </details>
+  </section>
+
+<style>
+.jf .sw-red{background:var(--color-bad)!important}.jf .sw-add{background:var(--color-ok)!important}.jf .sw-keep{background:var(--cds-chart-muted)!important}
+</style>
+</div>
+
+<script>
+(function(){
+  const pct = d3.format(".1%"), num = d3.format(".2f");
+  const fmt = (f, v) => v == null || isNaN(v) ? "—" : (f === "pct" ? pct(v) : num(v)).replace(".", ",");
+  window.JF = { pct, fmt, modo: "rent_esperada",
+    clusterColor(c){ const order = ["Tecnología","Sostenibilidad y medio ambiente","Demografía y sociedad","Geopolítica","Derivados","Acciones directas"]; const i = order.indexOf(c); return dash.colors[(i < 0 ? 0 : i) % dash.colors.length]; },
+    kpi(m, col){ const d = dash.data("kpi"); if (d.status !== "ok") return null; const r = d.data.find(x => x.metrica === m); return r ? +r[col] : null; },
+    tip(host){ let t = host.querySelector(".tip"); if (!t){ t = document.createElement("div"); t.className = "tip"; t.hidden = true; host.appendChild(t); } return t; },
+    showTip(host, t, ev, lines){ t.replaceChildren(...lines.map((l,i) => { const d = document.createElement("div"); d.className = i ? "m" : "t"; d.textContent = l; return d; })); t.hidden = false; const b = host.getBoundingClientRect(); let x = ev.clientX - b.left + 12, y = ev.clientY - b.top + 12; const w = t.offsetWidth, h = t.offsetHeight; if (x + w > b.width) x = Math.max(0, ev.clientX - b.left - w - 12); if (y + h > b.height) y = Math.max(0, ev.clientY - b.top - h - 12); t.style.left = x + "px"; t.style.top = y + "px"; }
+  };
+
+  // Textos y KPI
+  const simple = (name, m, col, f, src) => dash.draw(name, el => {
+    const s = src || "kpi"; const st = dash.data(s).status;
+    let v = null;
+    if (s === "kpi") v = JF.kpi(m || el.dataset.m, col || "cartera");
+    else if (st === "ok") { const r = dash.data(s).data.find(x => x.cluster === "Tecnología"); v = r ? +r[m] : null; }
+    el.textContent = JF.fmt(f || el.dataset.f, v);
+    if (st !== "loading") el.classList.remove("dash-skeleton");
+  });
+  simple("t_rent","rent_hist","cartera","pct"); simple("t_vol","volatilidad","cartera","pct");
+  simple("t_mrent","rent_hist","msci_world","pct"); simple("t_mvol","volatilidad","msci_world","pct");
+  simple("t_beta","beta","cartera","num"); simple("t_esp","rent_esperada","cartera","pct");
+  simple("t_tech","contrib_riesgo",null,"pct","clusters"); simple("t_techw","peso",null,"pct","clusters");
+  simple("k", null, "cartera"); simple("km", null, "msci_world"); simple("k2", null, "cartera");
+  const sw = (n, c) => dash.draw(n, el => { el.style.background = c(); });
+  sw("sw1", () => dash.colors[0]); sw("sw2", () => dash.colors[0]);
+  sw("sw3", () => "var(--cds-chart-muted)"); sw("sw4", () => dash.colors[0]);
+  sw("sw5", () => "var(--cds-chart-muted)"); sw("sw6", () => dash.colors[0]);
+
+  document.querySelectorAll(".jf .seg button").forEach(b => b.addEventListener("click", () => {
+    JF.modo = b.dataset.modo;
+    document.querySelectorAll(".jf .seg button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    dash.draw("scatter");
+  }));
+})();
+</script>
+
+<script>
+// Mapa riesgo-rentabilidad
+dash.draw("scatter", el => {
+  const a = dash.data("activos"), k = dash.data("kpi");
+  if (a.status !== "ok" || k.status !== "ok") { el.textContent = a.status === "error" || k.status === "error" ? "No se pudieron cargar los datos." : "—"; return; }
+  el.replaceChildren();
+  const modo = JF.modo, W = el.clientWidth, H = Math.max(320, Math.min(460, W * 0.55)), m = {t:12, r:16, b:40, l:52};
+  const pts = a.data.map(d => ({n:d.activo, c:d.cluster, x:+d.volatilidad, y:+d[modo], w:+d.peso, s:d.subcluster}));
+  const extra = [{n:"Cartera", x:JF.kpi("volatilidad","cartera"), y:JF.kpi(modo,"cartera"), ref:true}, {n:"MSCI World", x:JF.kpi("volatilidad","msci_world"), y:JF.kpi(modo,"msci_world"), ref:true}];
+  const all = pts.concat(extra);
+  const x = d3.scaleLinear().domain([0, d3.max(all, d => d.x) * 1.08]).nice().range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain([Math.min(0, d3.min(all, d => d.y)), d3.max(all, d => d.y) * 1.1]).nice().range([H - m.b, m.t]);
+  const r = d3.scaleSqrt().domain([0, d3.max(pts, d => d.w)]).range([3, 16]);
+  const svg = d3.select(el).append("svg").attr("height", H).attr("viewBox", `0 0 ${W} ${H}`).attr("role","img").attr("aria-label", "Gráfico de dispersión de volatilidad frente a rentabilidad por activo");
+  svg.append("g").attr("class","gridl").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickSize(-(W-m.l-m.r)).tickFormat(""));
+  svg.append("g").attr("class","axis").attr("transform",`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(Math.max(3, Math.floor(W/90))).tickFormat(v => JF.pct(v).replace(".",",")));
+  svg.append("g").attr("class","axis").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickFormat(v => JF.pct(v).replace(".",",")));
+  svg.append("text").attr("x", W - m.r).attr("y", H - 6).attr("text-anchor","end").text("Volatilidad anual →");
+  svg.append("text").attr("x", m.l + 4).attr("y", m.t + 10).text(modo === "rent_esperada" ? "↑ Rentabilidad esperada (CAPM)" : "↑ Rentabilidad histórica anual");
+  if (y.domain()[0] < 0) svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(0)).attr("y2", y(0)).style("stroke","var(--cds-chart-reference)");
+  const tip = JF.tip(el);
+  const lines = d => d.ref ? [d.n, `Volatilidad ${JF.fmt("pct", d.x)}`, `Rentabilidad ${JF.fmt("pct", d.y)}`] : [d.n, `${d.c} · ${d.s}`, `Peso ${JF.fmt("pct", d.w)}`, `Volatilidad ${JF.fmt("pct", d.x)}`, `${modo === "rent_esperada" ? "Rent. esperada" : "Rent. histórica"} ${JF.fmt("pct", d.y)}`];
+  svg.append("g").selectAll("circle").data(pts.sort((p,q) => q.w - p.w)).join("circle")
+    .attr("cx", d => x(d.x)).attr("cy", d => y(d.y)).attr("r", d => r(d.w))
+    .style("fill", d => JF.clusterColor(d.c)).style("fill-opacity", 0.75).style("stroke","var(--color-bg)").style("stroke-width",1)
+    .on("pointermove", (ev, d) => JF.showTip(el, tip, ev, lines(d))).on("pointerleave", () => tip.hidden = true);
+  const g = svg.append("g").selectAll("g").data(extra).join("g").attr("transform", d => `translate(${x(d.x)},${y(d.y)})`)
+    .on("pointermove", (ev, d) => JF.showTip(el, tip, ev, lines(d))).on("pointerleave", () => tip.hidden = true);
+  g.append("path").attr("d", d3.symbol(d3.symbolDiamond, 140)).style("fill", (d,i) => i ? "var(--cds-chart-muted)" : "var(--color-fg)").style("stroke","var(--color-bg)");
+  g.append("text").attr("x", 10).attr("y", 4).text(d => d.n).style("fill","var(--color-fg)");
+});
+dash.draw("leg_cluster", el => {
+  const a = dash.data("activos"); if (a.status !== "ok") { el.replaceChildren(); return; }
+  const cs = [...new Set(a.data.map(d => d.cluster))];
+  el.replaceChildren(...cs.map(c => { const s = document.createElement("span"), i = document.createElement("i"); i.style.background = JF.clusterColor(c); s.append(i, c); return s; }));
+});
+</script>
+
+<script>
+// Series temporales
+function lineChart(el, cfg){
+  const s = dash.data("serie");
+  if (s.status !== "ok") { el.textContent = s.status === "error" ? "No se pudo cargar la serie." : "—"; return; }
+  el.replaceChildren();
+  const rows = s.data.map(d => Object.assign({}, d, {fecha: new Date(d.semana + "T00:00:00Z")}));
+  const W = el.clientWidth, H = cfg.h(W), m = {t:10, r:14, b:28, l:48};
+  const x = d3.scaleUtc().domain(d3.extent(rows, d => d.fecha)).range([m.l, W - m.r]);
+  const svg = d3.select(el).append("svg").attr("height", H).attr("viewBox", `0 0 ${W} ${H}`).attr("role","img").attr("aria-label", cfg.label);
+  const tip = JF.tip(el);
+  const panels = cfg.panels(H, m);
+  const fmtD = d3.utcFormat("%d/%m/%Y");
+  panels.forEach(p => {
+    const vals = rows.flatMap(d => p.keys.map(k => d[k])).filter(v => v != null);
+    const y = d3.scaleLinear().domain(p.domain ? p.domain(vals) : d3.extent(vals)).nice().range([p.y1, p.y0]);
+    p.y = y;
+    svg.append("g").attr("class","gridl").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(p.ticks).tickSize(-(W-m.l-m.r)).tickFormat(""));
+    svg.append("g").attr("class","axis").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(p.ticks).tickFormat(p.tf));
+    p.keys.forEach((k, i) => {
+      const line = d3.line().defined(d => d[k] != null).x(d => x(d.fecha)).y(d => y(d[k]));
+      if (p.area && i === 0) svg.append("path").datum(rows).attr("d", d3.area().defined(d => d[k] != null).x(d => x(d.fecha)).y0(y(0)).y1(d => y(d[k]))).style("fill", dash.colors[0]).style("fill-opacity", 0.15);
+      svg.append("path").datum(rows).attr("d", line).style("fill","none").style("stroke", i ? "var(--cds-chart-muted)" : dash.colors[0]).style("stroke-width", i ? 1.5 : 2);
+    });
+  });
+  svg.append("g").attr("class","axis").attr("transform",`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(Math.max(3, Math.floor(W/110))).tickFormat(d3.utcFormat("%m/%y")));
+  const hl = svg.append("line").style("stroke","var(--cds-chart-reference)").attr("y1", m.t).attr("y2", H - m.b).style("opacity",0);
+  const bis = d3.bisector(d => d.fecha).center;
+  svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", W - m.l - m.r).attr("height", H - m.t - m.b).style("fill","transparent")
+    .on("pointermove", ev => { const d = rows[bis(rows, x.invert(d3.pointer(ev)[0]))]; hl.attr("x1", x(d.fecha)).attr("x2", x(d.fecha)).style("opacity",1); JF.showTip(el, tip, ev, [fmtD(d.fecha)].concat(cfg.tip(d))); })
+    .on("pointerleave", () => { tip.hidden = true; hl.style("opacity",0); });
+}
+dash.draw("evol", el => lineChart(el, {
+  label: "Evolución base 100 de la cartera frente al MSCI World y caída desde máximos",
+  h: W => Math.max(320, Math.min(420, W * 0.62)),
+  panels: (H, m) => { const split = m.t + (H - m.t - m.b) * 0.68; return [
+    {keys:["cartera","msci_world"], y0:m.t, y1:split - 14, ticks:5, tf: d3.format("d")},
+    {keys:["dd_cartera","dd_msci_world"], y0:split + 4, y1:H - m.b, ticks:3, area:true, domain: v => [d3.min(v), 0], tf: v => JF.pct(v).replace(".",",")}
+  ]; },
+  tip: d => [`Cartera ${d.cartera.toFixed(1).replace(".",",")} · caída ${JF.fmt("pct", d.dd_cartera)}`, `MSCI World ${d.msci_world.toFixed(1).replace(".",",")} · caída ${JF.fmt("pct", d.dd_msci_world)}`]
+}));
+dash.draw("rvol", el => lineChart(el, {
+  label: "Volatilidad anualizada móvil a 26 semanas de la cartera y del MSCI World",
+  h: W => Math.max(320, Math.min(420, W * 0.62)),
+  panels: (H, m) => [{keys:["vol_26s_cartera","vol_26s_msci"], y0:m.t, y1:H - m.b, ticks:5, domain: v => [0, d3.max(v)], tf: v => JF.pct(v).replace(".0","").replace(".",",")}],
+  tip: d => [`Cartera ${JF.fmt("pct", d.vol_26s_cartera)}`, `MSCI World ${JF.fmt("pct", d.vol_26s_msci)}`]
+}));
+</script>
+
+<script>
+// Barras pareadas: peso vs contribución al riesgo
+function pairedBars(el, rows, label, ariaLabel, tipExtra){
+  el.replaceChildren();
+  const W = el.clientWidth, band = 26, m = {t:6, r:46, b:24, l:0};
+  const svg = d3.select(el).append("svg").attr("role","img").attr("aria-label", ariaLabel);
+  const tmp = svg.append("g").selectAll("text").data(rows).join("text").text(d => label(d));
+  m.l = Math.min(W * 0.48, d3.max(tmp.nodes(), n => n.getComputedTextLength()) + 10); tmp.remove();
+  const H = m.t + m.b + rows.length * band;
+  svg.attr("height", H).attr("viewBox", `0 0 ${W} ${H}`);
+  const x = d3.scaleLinear().domain([0, d3.max(rows, d => Math.max(d.peso, d.contrib_riesgo))]).nice().range([m.l, W - m.r]);
+  const y = d3.scaleBand().domain(rows.map(label)).range([m.t, H - m.b]).padding(0.18);
+  svg.append("g").attr("class","gridl").attr("transform",`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor((W-m.l)/80))).tickSize(-(H-m.t-m.b)).tickFormat(""));
+  svg.append("g").attr("class","axis").attr("transform",`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor((W-m.l)/80))).tickFormat(v => JF.pct(v).replace(".0","").replace(".",",")));
+  svg.append("g").selectAll("text").data(rows).join("text").attr("x", m.l - 8).attr("y", d => y(label(d)) + y.bandwidth()/2 + 4).attr("text-anchor","end").text(label);
+  const tip = JF.tip(el), h = y.bandwidth()/2;
+  const g = svg.append("g").selectAll("g").data(rows).join("g").attr("transform", d => `translate(0,${y(label(d))})`)
+    .on("pointermove", (ev, d) => JF.showTip(el, tip, ev, [label(d), `Peso ${JF.fmt("pct", d.peso)}`, `Contribución al riesgo ${JF.fmt("pct", d.contrib_riesgo)}`].concat(tipExtra ? tipExtra(d) : [])))
+    .on("pointerleave", () => tip.hidden = true);
+  g.append("rect").attr("x", m.l).attr("y", 0).attr("height", h - 1).attr("width", d => x(d.peso) - m.l).style("fill","var(--cds-chart-muted)");
+  g.append("rect").attr("x", m.l).attr("y", h).attr("height", h - 1).attr("width", d => x(d.contrib_riesgo) - m.l).style("fill", d => d.contrib_riesgo > d.peso * 1.25 ? "var(--cds-chart-status-critical)" : dash.colors[0]);
+  g.append("text").attr("x", d => x(d.contrib_riesgo) + 4).attr("y", h + h/2 + 3).text(d => JF.fmt("pct", d.contrib_riesgo));
+}
+dash.draw("contrib", el => {
+  const a = dash.data("activos");
+  if (a.status !== "ok") { el.textContent = a.status === "error" ? "No se pudieron cargar los activos." : "—"; return; }
+  const rows = a.data.map(d => ({n:d.activo, peso:+d.peso, contrib_riesgo:+d.contrib_riesgo})).sort((p,q) => q.contrib_riesgo - p.contrib_riesgo);
+  pairedBars(el, rows, d => d.n, "Barras de peso y contribución al riesgo por activo");
+});
+dash.draw("clus", el => {
+  const c = dash.data("clusters");
+  if (c.status !== "ok") { el.textContent = c.status === "error" ? "No se pudieron cargar los bloques." : "—"; return; }
+  const rows = c.data.map(d => ({n:d.cluster, peso:+d.peso, contrib_riesgo:+d.contrib_riesgo, re:+d.rent_esperada, v:+d.volatilidad})).sort((p,q) => q.peso - p.peso);
+  pairedBars(el, rows, d => d.n, "Barras de peso y contribución al riesgo por bloque temático", d => [`Rent. esperada ${JF.fmt("pct", d.re)}`, `Volatilidad media ${JF.fmt("pct", d.v)}`]);
+});
+</script>
+
+<script>
+// Mapa de calor de correlaciones
+dash.draw("heat", el => {
+  const c = dash.data("correlaciones"), a = dash.data("activos");
+  if (c.status !== "ok" || a.status !== "ok") { el.textContent = c.status === "error" ? "No se pudieron cargar las correlaciones." : "—"; return; }
+  el.replaceChildren();
+  const names = a.data.map(d => d.activo);
+  const short = n => n.length > 22 ? n.slice(0, 21) + "…" : n;
+  const W = el.clientWidth;
+  const svg = d3.select(el).append("svg").attr("role","img").attr("aria-label","Mapa de calor de correlaciones entre los activos de la cartera");
+  const tmp = svg.append("g").selectAll("text").data(names).join("text").text(short);
+  const lw = d3.max(tmp.nodes(), n => n.getComputedTextLength()) + 8; tmp.remove();
+  const cell = Math.max(10, Math.min(28, (W - lw - 4) / names.length));
+  const showTop = cell >= 14;
+  const top = showTop ? lw : 4, H = top + cell * names.length + 4;
+  svg.attr("height", H).attr("viewBox", `0 0 ${W} ${H}`);
+  const x = d3.scaleBand().domain(names).range([lw, lw + cell * names.length]);
+  const y = d3.scaleBand().domain(names).range([top, top + cell * names.length]);
+  const col = d3.scaleLinear().domain([-0.2, 0, 1]).range([0, 0, 1]).clamp(true);
+  svg.append("g").selectAll("text").data(names).join("text").attr("x", lw - 6).attr("y", d => y(d) + cell/2 + 4).attr("text-anchor","end").text(short);
+  if (showTop) svg.append("g").selectAll("text").data(names).join("text").attr("transform", d => `translate(${x(d) + cell/2 + 4},${top - 6}) rotate(-90)`).text(short);
+  const tip = JF.tip(el);
+  svg.append("g").selectAll("rect").data(c.data).join("rect")
+    .attr("x", d => x(d.fila)).attr("y", d => y(d.col)).attr("width", cell - 1).attr("height", cell - 1)
+    .style("fill", d => dash.colors[0]).style("fill-opacity", d => d.fila === d.col ? 0.08 : 0.05 + 0.9 * col(+d.corr))
+    .on("pointermove", (ev, d) => JF.showTip(el, tip, ev, [`Correlación ${(+d.corr).toFixed(2).replace(".",",")}`, d.fila, d.col]))
+    .on("pointerleave", () => tip.hidden = true);
+});
+</script>
+
+<script>
+// Tabla
+dash.draw("tabla", tb => {
+  const a = dash.data("activos");
+  if (a.status !== "ok") { tb.replaceChildren(); if (a.status === "error") { const tr = tb.insertRow(), td = tr.insertCell(); td.colSpan = 13; td.className = "fail"; td.textContent = "No se pudieron cargar los activos."; } return; }
+  tb.replaceChildren();
+  const P = v => JF.fmt("pct", +v), N = v => JF.fmt("num", +v);
+  const cols = [["activo", v => v], ["subcluster", v => v], ["peso", P], ["rent_esperada", P], ["rent_hist", P], ["volatilidad", P], ["sharpe", N], ["beta", N], ["max_drawdown", P], ["var95_semanal", P], ["corr_cartera", N], ["contrib_riesgo", P], ["semanas", v => String(Math.round(+v))]];
+  let last = null;
+  a.data.forEach(d => {
+    if (d.cluster !== last) { last = d.cluster; const g = tb.insertRow(); g.className = "grp"; const td = g.insertCell(); td.colSpan = 13; td.textContent = d.cluster; }
+    const tr = tb.insertRow(); tr.dataset.key = encodeURIComponent(d.activo);
+    cols.forEach(([k, f]) => { const td = tr.insertCell(); td.textContent = f(d[k]); if ((k === "rent_hist" || k === "sharpe") && +d[k] < 0) td.className = "neg"; });
+  });
+});
+</script>
+
+<script>
+(function(){
+  // pestañas
+  const show = id => {
+    document.querySelectorAll(".jf .tabp").forEach(p => { p.hidden = p.id !== id; });
+    document.querySelectorAll(".jf .tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === id)));
+  };
+  document.querySelectorAll(".jf .tabs button").forEach(b => b.addEventListener("click", () => { show(b.dataset.tab); dash.setLink(b.dataset.tab); }));
+  const h = (location.hash || "").slice(1);
+  if (h) { const el = document.getElementById(h); const p = el && el.closest(".tabp"); if (p) show(p.id); }
+  window.addEventListener("beforeprint", () => document.querySelectorAll(".jf .tabp").forEach(p => { p.hidden = false; }));
+  window.addEventListener("afterprint", () => { const sel = document.querySelector('.jf .tabs button[aria-selected="true"]'); show(sel ? sel.dataset.tab : "resumen"); });
+  // selector de escenario
+  JF.esc = "misma_rent_menos_riesgo";
+  document.querySelectorAll(".jf [data-esc]").forEach(b => b.addEventListener("click", () => {
+    JF.esc = b.dataset.esc;
+    document.querySelectorAll(".jf [data-esc]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    dash.draw("cambios"); dash.draw("esc");
+  }));
+  const colorSen = s => s === "Reducir" ? "var(--color-bad)" : s === "Aumentar" ? "var(--color-ok)" : "var(--cds-chart-muted)";
+  JF.colorSen = colorSen;
+  const f2 = v => (+v).toFixed(2).replace(".", ",");
+  const P = v => JF.fmt("pct", +v);
+
+  dash.draw("sw7", el => { el.style.background = dash.colors[0]; });
+  dash.draw("rec", tb => {
+    const d = dash.data("recomendaciones"); tb.replaceChildren();
+    if (d.status !== "ok") { if (d.status === "error") { const td = tb.insertRow().insertCell(); td.colSpan = 5; td.className = "fail"; td.textContent = "No se pudieron cargar las propuestas."; } return; }
+    d.data.slice().sort((a, b) => a.orden - b.orden).forEach(r => {
+      const tr = tb.insertRow(); tr.dataset.key = String(r.orden);
+      const c0 = tr.insertCell(), sp = document.createElement("span"); sp.className = "pill p-" + r.prioridad; sp.textContent = r.prioridad; c0.appendChild(sp);
+      [r.area, r.hallazgo, r.accion, r.impacto].forEach((t, i) => { const c = tr.insertCell(); c.textContent = t; if (i === 0) c.style.fontWeight = "var(--cds-font-weight-medium)"; });
+    });
+  });
+
+  dash.draw("diag", el => {
+    const d = dash.data("diagnostico");
+    if (d.status !== "ok") { el.textContent = d.status === "error" ? "No se pudo cargar el diagnóstico." : "—"; return; }
+    el.replaceChildren();
+    const fm = (f, v) => f === "pct" ? P(v) : f === "x" ? f2(v) + "x" : f === "n" ? (+v).toFixed(1).replace(".", ",") : f2(v);
+    d.data.forEach(r => {
+      const c = document.createElement("div"); c.className = "card"; c.id = "diag-" + r.clave;
+      const l = document.createElement("div"); l.className = "lbl"; l.textContent = r.metrica;
+      const v = document.createElement("div"); v.className = "v"; v.textContent = fm(r.formato, r.valor);
+      v.dataset.source = "diagnostico"; v.dataset.field = "valor"; v.dataset.where = "clave=" + r.clave;
+      const rf = document.createElement("div"); rf.className = "ref"; rf.textContent = r.referencia;
+      c.append(l, v, rf);
+      if (r.lectura) { const le = document.createElement("div"); le.className = "lect"; le.textContent = r.lectura; c.appendChild(le); }
+      el.appendChild(c);
+    });
+  });
+
+  function hbars(el, rows, opt){
+    el.replaceChildren();
+    const W = el.clientWidth, band = opt.band || 22, m = {t:8, r:44, b:26, l:0};
+    const svg = d3.select(el).append("svg").attr("role","img").attr("aria-label", opt.label);
+    const tmp = svg.append("g").selectAll("text").data(rows).join("text").text(d => d.n);
+    m.l = Math.min(W * 0.5, d3.max(tmp.nodes(), t => t.getComputedTextLength()) + 10); tmp.remove();
+    const H = m.t + m.b + rows.length * band; svg.attr("height", H).attr("viewBox", `0 0 ${W} ${H}`);
+    const x = d3.scaleLinear().domain(opt.domain(rows)).nice().range([m.l, W - m.r]);
+    const y = d3.scaleBand().domain(rows.map(d => d.n)).range([m.t, H - m.b]).padding(0.25);
+    const ticks = Math.max(2, Math.floor((W - m.l) / 80));
+    svg.append("g").attr("class","gridl").attr("transform",`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(ticks).tickSize(-(H-m.t-m.b)).tickFormat(""));
+    svg.append("g").attr("class","axis").attr("transform",`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(ticks).tickFormat(opt.tf));
+    svg.append("g").selectAll("text").data(rows).join("text").attr("x", m.l - 8).attr("y", d => y(d.n) + y.bandwidth()/2 + 4).attr("text-anchor","end").text(d => d.n);
+    svg.append("line").attr("x1", x(opt.ref)).attr("x2", x(opt.ref)).attr("y1", m.t).attr("y2", H - m.b).style("stroke","var(--cds-chart-reference)").style("stroke-width",1.5);
+    const tip = JF.tip(el);
+    opt.draw(svg, rows, x, y);
+    svg.selectAll("[data-t]").on("pointermove", (ev) => { const d = d3.select(ev.currentTarget).datum(); JF.showTip(el, tip, ev, opt.tip(d)); }).on("pointerleave", () => tip.hidden = true);
+  }
+
+  dash.draw("efic", el => {
+    const d = dash.data("eficiencia");
+    if (d.status !== "ok") { el.textContent = d.status === "error" ? "No se pudo cargar la eficiencia." : "—"; return; }
+    const rows = d.data.map(r => ({n: r.activo, v: +r.eficiencia_marginal, s: r.senal, rp: +r.riesgo_peso, a: +r.alfa})).sort((a, b) => a.v - b.v);
+    hbars(el, rows, { label: "Barras de eficiencia marginal por activo respecto a la cartera", ref: 1,
+      domain: r => [Math.min(0, d3.min(r, d => d.v)), Math.max(1.2, d3.max(r, d => d.v))], tf: v => f2(v).replace(",00",""),
+      draw: (svg, rows, x, y) => {
+        svg.append("g").selectAll("rect").data(rows).join("rect").attr("data-t", 1)
+          .attr("x", d => x(Math.min(1, d.v))).attr("width", d => Math.abs(x(d.v) - x(1))).attr("y", d => y(d.n)).attr("height", y.bandwidth())
+          .style("fill", d => colorSen(d.s));
+        svg.append("g").selectAll("text.v").data(rows).join("text").attr("class","v").attr("x", d => d.v >= 1 ? x(d.v) + 4 : x(1) + 4).attr("y", d => y(d.n) + y.bandwidth()/2 + 4).text(d => f2(d.v));
+      },
+      tip: d => [d.n, `Señal: ${d.s}`, `Eficiencia marginal ${f2(d.v)}`, `Riesgo / peso ${f2(d.rp)}x`, `Alfa anual ${P(d.a)}`] });
+  });
+
+  dash.draw("front", el => {
+    const f = dash.data("frontera"), e = dash.data("escenarios");
+    if (f.status !== "ok" || e.status !== "ok") { el.textContent = f.status === "error" || e.status === "error" ? "No se pudo cargar la frontera." : "—"; return; }
+    el.replaceChildren();
+    const W = el.clientWidth, H = Math.max(320, Math.min(420, W * 0.62)), m = {t:12, r:16, b:40, l:52};
+    const fr = f.data.map(r => ({x: +r.volatilidad, y: +r.rent_esperada})).sort((a, b) => a.x - b.x);
+    const pts = e.data.map(r => ({n: r.nombre, k: r.escenario, x: +r.volatilidad, y: +r.rent_esperada, s: +r.sharpe}));
+    const all = fr.concat(pts);
+    const x = d3.scaleLinear().domain([d3.min(all, d => d.x) * 0.95, d3.max(all, d => d.x) * 1.03]).nice().range([m.l, W - m.r]);
+    const y = d3.scaleLinear().domain([d3.min(all, d => d.y) * 0.9, d3.max(all, d => d.y) * 1.05]).nice().range([H - m.b, m.t]);
+    const svg = d3.select(el).append("svg").attr("height", H).attr("viewBox", `0 0 ${W} ${H}`).attr("role","img").attr("aria-label","Frontera eficiente con la cartera actual y las alternativas");
+    const pf = v => JF.pct(v).replace(".", ",");
+    svg.append("g").attr("class","gridl").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickSize(-(W-m.l-m.r)).tickFormat(""));
+    svg.append("g").attr("class","axis").attr("transform",`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(Math.max(3, Math.floor(W/90))).tickFormat(pf));
+    svg.append("g").attr("class","axis").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickFormat(pf));
+    svg.append("text").attr("x", W - m.r).attr("y", H - 6).attr("text-anchor","end").text("Volatilidad ex-ante →");
+    svg.append("text").attr("x", m.l + 4).attr("y", m.t + 10).text("↑ Rent. esperada (50 % CAPM + 50 % histórica)");
+    svg.append("path").datum(fr).attr("d", d3.line().x(d => x(d.x)).y(d => y(d.y))).style("fill","none").style("stroke", dash.colors[0]).style("stroke-width", 2);
+    const tip = JF.tip(el);
+    const g = svg.append("g").selectAll("g").data(pts).join("g").attr("transform", d => `translate(${x(d.x)},${y(d.y)})`)
+      .on("pointermove", (ev, d) => JF.showTip(el, tip, ev, [d.n, `Volatilidad ${P(d.x)}`, `Rent. esperada ${P(d.y)}`, `Sharpe ${f2(d.s)}`])).on("pointerleave", () => tip.hidden = true);
+    g.append("circle").attr("r", d => d.k === "actual" ? 7 : 5).style("fill", d => d.k === "actual" ? "var(--color-bad)" : "var(--color-fg)").style("stroke","var(--color-bg)").style("stroke-width",1.5);
+    g.append("text").attr("x", 9).attr("y", d => d.k === "actual" ? 18 : 4).text(d => d.n).style("fill","var(--color-fg)");
+  });
+
+  dash.draw("esc", tb => {
+    const d = dash.data("escenarios"); tb.replaceChildren();
+    if (d.status !== "ok") { if (d.status === "error") { const td = tb.insertRow().insertCell(); td.colSpan = 9; td.className = "fail"; td.textContent = "No se pudieron cargar las alternativas."; } return; }
+    const act = d.data.find(r => r.escenario === "actual");
+    d.data.forEach(r => {
+      const tr = tb.insertRow(); tr.dataset.key = r.escenario; if (r.escenario === JF.esc) tr.className = "sel";
+      const cells = [r.nombre, P(r.rent_esperada), P(r.volatilidad), f2(r.sharpe), P(r.rent_hist), P(r.max_drawdown), (+r.n_apuestas).toFixed(1).replace(".", ","), P(r.riesgo_tecnologia), P(r.rotacion)];
+      cells.forEach((t, i) => { const c = tr.insertCell(); c.textContent = t; if (i === 0 && r.escenario === "actual") c.style.fontWeight = "var(--cds-font-weight-medium)"; });
+      if (act && r.escenario !== "actual") {
+        const better = [[2, r.volatilidad < act.volatilidad], [3, r.sharpe > act.sharpe], [5, r.max_drawdown > act.max_drawdown]];
+        better.forEach(([i, ok]) => { tr.cells[i].style.color = ok ? "var(--color-ok)" : "var(--color-bad)"; });
+      }
+    });
+  });
+
+  dash.draw("cambios", el => {
+    const d = dash.data("pesos_escenarios");
+    if (d.status !== "ok") { el.textContent = d.status === "error" ? "No se pudieron cargar los pesos." : "—"; return; }
+    const rows = d.data.filter(r => r.escenario === JF.esc).map(r => ({n: r.activo, a: +r.peso_actual, p: +r.peso, c: +r.cambio})).sort((a, b) => a.c - b.c);
+    hbars(el, rows, { label: "Peso actual frente a peso propuesto por activo", ref: 0, band: 24,
+      domain: r => [0, d3.max(r, d => Math.max(d.a, d.p))], tf: v => JF.pct(v).replace(".0","").replace(".", ","),
+      draw: (svg, rows, x, y) => {
+        const g = svg.append("g").selectAll("g").data(rows).join("g").attr("data-t", 1).attr("transform", d => `translate(0,${y(d.n) + y.bandwidth()/2})`);
+        g.append("line").attr("x1", d => x(d.a)).attr("x2", d => x(d.p)).style("stroke", d => d.c > 0.0005 ? "var(--color-ok)" : d.c < -0.0005 ? "var(--color-bad)" : "var(--cds-chart-muted)").style("stroke-width", 3);
+        g.append("circle").attr("cx", d => x(d.a)).attr("r", 4).style("fill","var(--cds-chart-muted)");
+        g.append("circle").attr("cx", d => x(d.p)).attr("r", 5).style("fill", d => d.c > 0.0005 ? "var(--color-ok)" : d.c < -0.0005 ? "var(--color-bad)" : "var(--cds-chart-muted)");
+        g.append("text").attr("x", d => x(Math.max(d.a, d.p)) + 8).attr("y", 4).text(d => (d.c > 0 ? "+" : "") + (d.c * 100).toFixed(1).replace(".", ",") + " p.p.");
+        g.append("rect").attr("x", 0).attr("y", -y.bandwidth()/2).attr("width", 99999).attr("height", y.bandwidth()).style("fill","transparent");
+      },
+      tip: d => [d.n, `Peso actual ${P(d.a)}`, `Peso propuesto ${P(d.p)}`, `Cambio ${(d.c * 100).toFixed(1).replace(".", ",")} p.p.`] });
+  });
+
+  dash.draw("stress", el => {
+    const d = dash.data("estres");
+    if (d.status !== "ok") { el.textContent = d.status === "error" ? "No se pudieron cargar las pruebas de estrés." : "—"; return; }
+    el.replaceChildren();
+    const rows = d.data.map(r => ({n: r.escenario, t: r.tipo, c: +r.cartera, b: +r.benchmark}));
+    const W = el.clientWidth, band = 46, m = {t:8, r:14, b:26, l:8};
+    const H = m.t + m.b + rows.length * band;
+    const svg = d3.select(el).append("svg").attr("height", H).attr("viewBox", `0 0 ${W} ${H}`).attr("role","img").attr("aria-label","Impacto de escenarios de estrés en la cartera y el MSCI World");
+    const lo = d3.min(rows, r => Math.min(r.c, r.b)), hi = Math.max(0, d3.max(rows, r => Math.max(r.c, r.b)));
+    const x = d3.scaleLinear().domain([lo * 1.15, hi]).nice().range([m.l, W - m.r - 40]);
+    const y = d3.scaleBand().domain(rows.map(r => r.n)).range([m.t, H - m.b]).paddingInner(0.2);
+    svg.append("g").attr("class","axis").attr("transform",`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(Math.max(3, Math.floor(W/90))).tickFormat(v => JF.pct(v).replace(".0","").replace(".", ",")));
+    svg.append("line").attr("x1", x(0)).attr("x2", x(0)).attr("y1", m.t).attr("y2", H - m.b).style("stroke","var(--cds-chart-reference)");
+    const tip = JF.tip(el);
+    const g = svg.append("g").selectAll("g").data(rows).join("g").attr("transform", r => `translate(0,${y(r.n)})`)
+      .on("pointermove", (ev, r) => JF.showTip(el, tip, ev, [r.n, r.t, `Cartera ${P(r.c)}`, `MSCI World ${P(r.b)}`])).on("pointerleave", () => tip.hidden = true);
+    g.append("text").attr("x", m.l).attr("y", 11).text(r => r.n).style("fill","var(--color-fg)");
+    const bh = (y.bandwidth() - 16) / 2;
+    g.append("rect").attr("x", r => x(Math.min(0, r.c))).attr("width", r => Math.abs(x(r.c) - x(0))).attr("y", 16).attr("height", bh - 1).style("fill", dash.colors[0]);
+    g.append("rect").attr("x", r => x(Math.min(0, r.b))).attr("width", r => Math.abs(x(r.b) - x(0))).attr("y", 16 + bh).attr("height", bh - 1).style("fill","var(--cds-chart-muted)");
+    g.append("text").attr("x", r => x(Math.max(0, r.c)) + 4).attr("y", 16 + bh - 2).text(r => P(r.c));
+  });
+
+  dash.draw("capt", el => {
+    const d = dash.data("eficiencia");
+    if (d.status !== "ok") { el.textContent = d.status === "error" ? "No se pudieron cargar las capturas." : "—"; return; }
+    el.replaceChildren();
+    const pts = d.data.map(r => ({n: r.activo, x: +r.captura_bajista, y: +r.captura_alcista, s: r.senal, w: +r.peso}));
+    const W = el.clientWidth, H = Math.max(320, Math.min(420, W * 0.62)), m = {t:12, r:16, b:40, l:52};
+    const ext = v => [Math.min(0.2, d3.min(pts, v)) , Math.max(1.2, d3.max(pts, v))];
+    const x = d3.scaleLinear().domain(ext(d => d.x)).nice().range([m.l, W - m.r]);
+    const y = d3.scaleLinear().domain(ext(d => d.y)).nice().range([H - m.b, m.t]);
+    const svg = d3.select(el).append("svg").attr("height", H).attr("viewBox", `0 0 ${W} ${H}`).attr("role","img").attr("aria-label","Captura alcista frente a captura bajista por activo");
+    const pf = v => Math.round(v * 100) + "%";
+    svg.append("g").attr("class","gridl").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickSize(-(W-m.l-m.r)).tickFormat(""));
+    svg.append("g").attr("class","axis").attr("transform",`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(Math.max(3, Math.floor(W/90))).tickFormat(pf));
+    svg.append("g").attr("class","axis").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickFormat(pf));
+    svg.append("line").attr("x1", x(1)).attr("x2", x(1)).attr("y1", m.t).attr("y2", H - m.b).style("stroke","var(--cds-chart-reference)").style("stroke-dasharray","4 3");
+    svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(1)).attr("y2", y(1)).style("stroke","var(--cds-chart-reference)").style("stroke-dasharray","4 3");
+    svg.append("line").attr("x1", x(Math.max(x.domain()[0], y.domain()[0]))).attr("y1", y(Math.max(x.domain()[0], y.domain()[0]))).attr("x2", x(Math.min(x.domain()[1], y.domain()[1]))).attr("y2", y(Math.min(x.domain()[1], y.domain()[1]))).style("stroke","var(--cds-chart-grid)");
+    svg.append("text").attr("x", W - m.r).attr("y", H - 6).attr("text-anchor","end").text("Captura bajista (menos es mejor) →");
+    svg.append("text").attr("x", m.l + 4).attr("y", m.t + 10).text("↑ Captura alcista");
+    const r = d3.scaleSqrt().domain([0, d3.max(pts, d => d.w)]).range([3, 12]);
+    const tip = JF.tip(el);
+    svg.append("g").selectAll("circle").data(pts).join("circle").attr("cx", d => x(d.x)).attr("cy", d => y(d.y)).attr("r", d => r(d.w))
+      .style("fill", d => colorSen(d.s)).style("fill-opacity", 0.8).style("stroke","var(--color-bg)")
+      .on("pointermove", (ev, d) => JF.showTip(el, tip, ev, [d.n, `Captura alcista ${P(d.y)}`, `Captura bajista ${P(d.x)}`, `Señal: ${d.s}`])).on("pointerleave", () => tip.hidden = true);
+  });
+
+  dash.draw("pares", tb => {
+    const d = dash.data("pares"); tb.replaceChildren();
+    if (d.status !== "ok") { if (d.status === "error") { const td = tb.insertRow().insertCell(); td.colSpan = 6; td.className = "fail"; td.textContent = "No se pudieron cargar los pares."; } return; }
+    d.data.forEach(r => {
+      const tr = tb.insertRow(); tr.dataset.key = encodeURIComponent(r.activo_a) + "," + encodeURIComponent(r.activo_b);
+      [r.activo_a, r.activo_b, f2(r.correlacion), P(r.peso_conjunto), r.bloque_a, r.bloque_b].forEach(t => { tr.insertCell().textContent = t; });
+    });
+  });
+
+  dash.draw("efit", tb => {
+    const d = dash.data("eficiencia"); tb.replaceChildren();
+    if (d.status !== "ok") { if (d.status === "error") { const td = tb.insertRow().insertCell(); td.colSpan = 9; td.className = "fail"; td.textContent = "No se pudo cargar la tabla."; } return; }
+    const ord = {Reducir: 0, Aumentar: 1, Mantener: 2};
+    d.data.slice().sort((a, b) => ord[a.senal] - ord[b.senal] || a.eficiencia_marginal - b.eficiencia_marginal).forEach(r => {
+      const tr = tb.insertRow(); tr.dataset.key = encodeURIComponent(r.activo);
+      const vals = [r.activo, r.senal, P(r.peso), f2(r.riesgo_peso) + "x", P(r.alfa), f2(r.eficiencia_marginal), P(r.captura_alcista), P(r.captura_bajista), P(r.peso_misma_rent)];
+      vals.forEach((t, i) => { const c = tr.insertCell(); c.textContent = t; if (i === 1) { c.className = "s-" + r.senal; c.style.fontWeight = "var(--cds-font-weight-medium)"; } if (i === 4 && +r.alfa < 0) c.className = "neg"; });
+    });
+  });
+})();
+</script>
