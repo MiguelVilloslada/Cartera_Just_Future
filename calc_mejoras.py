@@ -51,7 +51,10 @@ def mdd(x):
 S = R[cols].cov().values * 52
 ev, V = np.linalg.eigh(S); S = V @ np.diag(np.clip(ev, 1e-8, None)) @ V.T
 sig = np.sqrt(np.diag(S))
-beta_m = np.array([np.cov(R[c].dropna(), mkt.loc[R[c].dropna().index])[0, 1] / mkt.loc[R[c].dropna().index].var() for c in cols])
+def beta_vs(x, f):
+    d = pd.concat([x, f], axis=1).dropna()
+    return float(np.cov(d.iloc[:, 0], d.iloc[:, 1])[0, 1] / d.iloc[:, 1].var())
+beta_m = np.array([beta_vs(R[c], mkt) for c in cols])
 hist = np.array([ann(R[c].dropna()) for c in cols])
 capm = RF + beta_m * ERP
 mu_blend = 0.5 * capm + 0.5 * hist          # supuesto para optimizar
@@ -92,14 +95,18 @@ def solve(obj, extra=()):
         r = minimize(obj, np.clip(x0, 0, CAP), method="SLSQP", bounds=bnds, constraints=cons + list(extra), options={"maxiter": 800, "ftol": 1e-12})
         if r.success and (best is None or r.fun < best.fun): best = r
     return None if best is None else best.x
-w_mv = solve(lambda w: w @ S @ w)
-w_ms = solve(lambda w: -(w @ mu_blend / w.sum() - RF) / np.sqrt(w @ S @ w))
+def solve_or_current(obj, extra=()):
+    w = solve(obj, extra)
+    if w is None: print('Aviso: optimización sin solución; se usa la cartera actual'); return w0.copy()
+    return w
+w_mv = solve_or_current(lambda w: w @ S @ w)
+w_ms = solve_or_current(lambda w: -(w @ mu_blend / w.sum() - RF) / np.sqrt(w @ S @ w))
 def rp_obj(w):
     v = np.sqrt(w @ S @ w); rc = w * (S @ w) / v
     return float(np.sum((rc - v / n) ** 2)) * 1e4
-w_rp = solve(rp_obj)
+w_rp = solve_or_current(rp_obj)
 # misma rentabilidad esperada, menos riesgo
-w_sr = solve(lambda w: w @ S @ w, extra=[{"type": "ineq", "fun": lambda w: w @ mu_blend / w.sum() - cur["ret_blend"]}])
+w_sr = solve_or_current(lambda w: w @ S @ w, extra=[{"type": "ineq", "fun": lambda w: w @ mu_blend / w.sum() - cur["ret_blend"]}])
 scen = [("actual", "Cartera actual", w0), ("misma_rent_menos_riesgo", "Misma rentabilidad, menos riesgo", w_sr),
         ("max_sharpe", "Máximo Sharpe", w_ms), ("paridad_riesgo", "Paridad de riesgo", w_rp), ("min_varianza", "Mínima varianza", w_mv)]
 esc_rows, pes_rows = [], []
@@ -115,7 +122,7 @@ for key, name, w in scen:
 # frontera eficiente (mismas restricciones)
 fr_rows = []
 lo, hi = stats_w(w_mv)["ret_blend"], max(mu_blend[np.argsort(-mu_blend)][:1].item(), stats_w(w_ms)["ret_blend"])
-hi = float(max(stats_w(solve(lambda w: -(w @ mu_blend))) ["ret_blend"], hi))
+hi = float(max(stats_w(solve_or_current(lambda w: -(w @ mu_blend)))["ret_blend"], hi))
 for t in np.linspace(lo, hi - 1e-4, 18):
     w = solve(lambda w: w @ S @ w, extra=[{"type": "ineq", "fun": lambda w, t=t: w @ mu_blend / w.sum() - t}])
     if w is None: continue
@@ -123,14 +130,14 @@ for t in np.linspace(lo, hi - 1e-4, 18):
 
 # ---------------- pruebas de estrés ----------------
 bcl = lambda c: w0[cl_idx[c]].sum()
-fx_beta_unh = float(np.cov(P_unh, fx)[0, 1] / fx.var()); fx_beta = float(np.cov(P, fx)[0, 1] / fx.var())
-tech_beta = float(np.cov(P, R["SXRV.DE"])[0, 1] / R["SXRV.DE"].var())
+fx_beta_unh = beta_vs(P_unh, fx); fx_beta = beta_vs(P, fx)
+tech_beta = beta_vs(P, R["SXRV.DE"])
 estres = []
 for s, nm in [(-0.10, "Caída del MSCI World del 10 %"), (-0.20, "Caída del MSCI World del 20 %")]:
-    estres.append(dict(escenario=nm, tipo="Hipotético (beta)", cartera=float(np.log1p(s) * float(np.cov(P, mkt)[0, 1] / mkt.var())), benchmark=float(np.log1p(s))))
-estres.append(dict(escenario="Caída del Nasdaq-100 del 20 %", tipo="Hipotético (beta)", cartera=float(np.log1p(-0.2) * tech_beta), benchmark=float(np.log1p(-0.2) * float(np.cov(mkt, R["SXRV.DE"])[0, 1] / R["SXRV.DE"].var()))))
-estres.append(dict(escenario="Euro +10 % frente al dólar (con cobertura)", tipo="Hipotético (beta)", cartera=float(np.log(1.1) * fx_beta), benchmark=float(np.log(1.1) * float(np.cov(mkt, fx)[0, 1] / fx.var()))))
-estres.append(dict(escenario="Euro +10 % frente al dólar (sin cobertura)", tipo="Hipotético (beta)", cartera=float(np.log(1.1) * fx_beta_unh), benchmark=float(np.log(1.1) * float(np.cov(mkt, fx)[0, 1] / fx.var()))))
+    estres.append(dict(escenario=nm, tipo="Hipotético (beta)", cartera=float(np.log1p(s) * beta_vs(P, mkt)), benchmark=float(np.log1p(s))))
+estres.append(dict(escenario="Caída del Nasdaq-100 del 20 %", tipo="Hipotético (beta)", cartera=float(np.log1p(-0.2) * tech_beta), benchmark=float(np.log1p(-0.2) * beta_vs(mkt, R["SXRV.DE"]))))
+estres.append(dict(escenario="Euro +10 % frente al dólar (con cobertura)", tipo="Hipotético (beta)", cartera=float(np.log(1.1) * fx_beta), benchmark=float(np.log(1.1) * beta_vs(mkt, fx))))
+estres.append(dict(escenario="Euro +10 % frente al dólar (sin cobertura)", tipo="Hipotético (beta)", cartera=float(np.log(1.1) * fx_beta_unh), benchmark=float(np.log(1.1) * beta_vs(mkt, fx))))
 # peores 4 semanas del MSCI World en la ventana
 m4 = mkt.rolling(4).sum(); p4 = P.rolling(4).sum()
 end = m4.idxmin(); estres.append(dict(escenario=f"Peor mes del MSCI World (4 semanas hasta {end})", tipo="Histórico", cartera=float(p4[end]), benchmark=float(m4[end])))
@@ -161,7 +168,7 @@ pares.sort(key=lambda d: -d["correlacion"])
 # ---------------- diagnóstico ----------------
 d = pd.concat([P, mkt], axis=1).dropna(); act = d.iloc[:, 0] - d.iloc[:, 1]
 te = float(act.std() * np.sqrt(52)); ir = float((ann(P) - mkt_ann) / te)
-alpha_p = float(ann(P) - (RF + float(np.cov(P, mkt)[0, 1] / mkt.var()) * (mkt_ann - RF)))
+alpha_p = float(ann(P) - (RF + beta_vs(P, mkt) * (mkt_ann - RF)))
 q = np.quantile(P, 0.05); cvar = float(-np.expm1(P[P <= q].mean()))
 tech_w, tech_r = bcl("Tecnología"), float(rc0[cl_idx["Tecnología"]].sum())
 hhi = float(np.sum((w0 / WT) ** 2))

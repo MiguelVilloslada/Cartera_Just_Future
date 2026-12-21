@@ -45,7 +45,7 @@ def stats(x):
     x = x.dropna(); n = len(x)
     cagr = float(np.exp(x.mean() * 52) - 1); vol = float(x.std(ddof=1) * np.sqrt(52))
     cum = x.cumsum(); dd = float(np.exp(cum - np.maximum.accumulate(np.maximum(cum, 0))).min() - 1)
-    m = mkt.loc[x.index]; beta = float(np.cov(x, m)[0, 1] / m.var(ddof=1))
+    d = pd.concat([x, mkt], axis=1).dropna(); beta = float(np.cov(d.iloc[:, 0], d.iloc[:, 1])[0, 1] / d.iloc[:, 1].var(ddof=1))
     down = x[x < 0]; dvol = float(np.sqrt((down ** 2).sum() / n) * np.sqrt(52))
     var95 = float(-(np.exp(np.quantile(x, 0.05)) - 1))
     return dict(semanas=n, rent_hist=cagr, volatilidad=vol, sharpe=(cagr - RF) / vol, sortino=(cagr - RF) / dvol,

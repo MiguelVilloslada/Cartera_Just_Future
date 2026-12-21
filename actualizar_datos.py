@@ -25,11 +25,19 @@ EN_USD = {"0P0001EXDY", "0P0001EI78", "0P0001N82X", "ISAG.L", "NQ=F", "NVDA", "U
 
 
 def descargar(series, años=5):
+    import time
     import yfinance as yf
     precios = {}
     for s in series:
-        h = yf.Ticker(s).history(period=f"{años}y", interval="1wk", auto_adjust=True)
-        if h.empty:
+        h = None
+        for intento in range(4):                       # reintentos por si Yahoo limita las peticiones
+            try:
+                h = yf.Ticker(s).history(period=f"{años}y", interval="1wk", auto_adjust=True)
+                if not h.empty: break
+            except Exception as e:
+                print(f"  {s}: intento {intento + 1} fallido ({e})")
+            time.sleep(5 * (intento + 1))
+        if h is None or h.empty:
             raise RuntimeError(f"Yahoo Finance no devolvió datos para {s}")
         c = h["Close"].dropna()
         c.index = pd.to_datetime(c.index).tz_localize(None).normalize()
@@ -55,6 +63,10 @@ def rentabilidades_eur(P):
     fx = lr["EURUSD=X"]
     for s in EN_USD:
         lr[s] = lr[s] - fx
+    # descartar la semana en curso (incompleta): solo semanas ya cerradas
+    hoy = (pd.Timestamp.today().normalize() - pd.Timestamp("1970-01-01")).days
+    semana_actual = (hoy + 3) // 7
+    lr = lr[lr.index < semana_actual]
     lr = lr.iloc[-SEMANAS:]
     return lr, int(lr.index[0])
 
@@ -77,8 +89,11 @@ def main():
     print(f"Semanas: {len(lr)} · última semana: {ultima}")
     da, db = os.path.join(tmp, "a"), os.path.join(tmp, "b"); os.makedirs(da); os.makedirs(db)
     py = sys.executable
-    subprocess.run([py, os.path.join(AQUI, "calc_cartera.py"), csv, CARTERA, da, str(w0)], check=True, capture_output=True)
-    subprocess.run([py, os.path.join(AQUI, "calc_mejoras.py"), csv, CARTERA, db, str(w0)], check=True, capture_output=True)
+    for script, destino in (("calc_cartera.py", da), ("calc_mejoras.py", db)):
+        r = subprocess.run([py, os.path.join(AQUI, script), csv, CARTERA, destino, str(w0)], capture_output=True, text=True)
+        if r.returncode != 0:
+            print(r.stdout[-3000:]); print(r.stderr[-5000:])
+            raise SystemExit(f"Error en {script} (detalle arriba)")
     subprocess.run([py, os.path.join(AQUI, "build_web.py"), da, db, os.path.join(AQUI, "plantilla_pagina.html"), os.path.join(AQUI, "docs")], check=True)
     print("Listo: docs/index.html y docs/datos.json actualizados.")
 
