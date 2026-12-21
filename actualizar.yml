@@ -1,0 +1,28 @@
+# Actualiza los precios y el análisis cada sábado a las 08:00 (hora de Madrid) y publica la página.
+name: Actualizar cuadro de mandos
+
+on:
+  schedule:
+    - cron: "17 7 * * 6"      # sábados 07:17 UTC
+  workflow_dispatch:           # botón "Run workflow" para actualizar a mano
+
+permissions:
+  contents: write
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install yfinance pandas numpy scipy openpyxl
+      - run: python actualizar_datos.py Cartera_Claude_Diciembre_2026.xlsx
+      - name: Guardar los datos nuevos
+        run: |
+          git config user.name "actualizador"
+          git config user.email "actualizador@users.noreply.github.com"
+          git add docs/datos.json docs/index.html docs/.nojekyll
+          git diff --cached --quiet || git commit -m "Datos de la semana $(date +%F)"
+          git push
